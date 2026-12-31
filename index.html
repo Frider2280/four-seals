@@ -50,7 +50,7 @@ if(!valid(s)||(shared&&shared!==s.start)||(!practice&&Date.now()-s.start>5400000
 function save(){try{if(s)localStorage.setItem(sessionKey,JSON.stringify(s));else localStorage.removeItem(sessionKey)}catch{storage=false}}
 function clean(t){return t.toUpperCase().replace(/[^А-ЯЁA-Z0-9]/g,'')}
 function remember(el){if(!s)return;s.draft={stage:round(),value:el.value.slice(0,80)};save()}
-const fragments=['РОДИ','ЛСЯС','ПАСИ','ТЕЛЬ'];
+const fragments=['ТЯСО','ЬДИП','ЕРСА','ЛСЛИ'];
 function letter(k){return s.done[k]===1?fragments[s.team][k]:'·'}
 function pack(r){
  if(r<0)return '';
@@ -101,7 +101,8 @@ function check(e,i){
  s.draft=null;s.done[i]=1;save();tick(true)
 }
 function finish(e){e.preventDefault();if(round()!==4||!s.done.every(v=>v===1))return;
- if(clean($('phrase').value)!==fragments.join(''))return $('error').textContent='Проверьте порядок цветов и прочитайте строки слева направо.';
+ const guess=clean($('phrase').value);
+ if(!['РОДИЛСЯСПАСИТЕЛЬ','СПАСИТЕЛЬРОДИЛСЯ'].includes(guess))return $('error').textContent=[...guess].sort().join('')!==[...fragments.join('')].sort().join('')?'Сверьте буквы с карточками. В послании 16 букв, включая три «С».':'Все буквы на месте. Попробуйте переставить их, чтобы получилась весть о Рождестве.';
  s.final=true;save();tick(true)}
 function tick(force=false){
  if(!s)return;let r=round(),i=at(r),left=s.start+(r+1)*R-Date.now(),stage=s.demo?3:left<=60000?3:left<=150000?2:left<=270000?1:0;
@@ -110,7 +111,7 @@ function tick(force=false){
  phase=String(r);let body='';
  if(r<0)body=art+'<h2>До первого раунда</h2><time class="big" id="clock"></time><p>Соберитесь впятером. Ваша первая точка</p><b>'+places[s.team]+'</b><p>Идите шагом. Записывайте буквы в окошки по номеру станции, даже если начинаете со станции IV.</p>';
  else if(r===4&&s.done.includes(0))body=retry(s.done.indexOf(0));
- else if(r===4)body=s.final?art+'<h2>Родился Спаситель!</h2><p>Пусть от каждой команды выйдет один человек. Снимите четыре печати с финального свитка и прочитайте послание вместе.</p>':'<small>Финал · Холл 3 этажа</small><h2>За общим столом</h2><p>Ваша строка</p><h2 class="center">'+[...fragments[s.team]].join('  ')+'</h2><p>Проверьте окошки I–IV. Положите карточки друг под другом в таком порядке сверху вниз</p><ol><li>Красная</li><li>Синяя</li><li>Зелёная</li><li>Жёлтая</li></ol><p>Читайте по строкам слева направо без остановки. Разделите послание на два слова и введите их на одном телефоне.</p><form onsubmit="finish(event)"><input aria-label="Послание" id="phrase" oninput="remember(this)" placeholder="Послание"><div class="bad" id="error" role="alert"></div><button class="go">Проверить послание</button></form>';
+ else if(r===4)body=s.final?art+'<h2>Родился Спаситель!</h2><p>Пусть от каждой команды выйдет один человек. Снимите четыре печати с финального свитка и прочитайте послание вместе.</p>':'<small>Финал · Холл 3 этажа</small><h2>Тайна четырёх печатей</h2><p class="center">Буквы вашей команды</p><h2 class="center" style="letter-spacing:.18em">'+fragments[s.team]+'</h2><p>Соберитесь за одним столом. Сверьте буквы на четырёх карточках с экранами капитанов. Перемешайте их мысленно и составьте два слова из всех 16 букв. Каждую используйте один раз. Порядок цветов и станций больше не важен.</p><div class="hint"><b>Подсказка хранителя</b><p>В ту ночь пастухи услышали радостную весть. Что произошло? Кто пришёл в мир?</p><b>7 букв + 9 букв</b></div><p>Когда договоритесь, введите общую фразу на одном телефоне.</p><form onsubmit="finish(event)"><input aria-label="Послание" id="phrase" oninput="remember(this)" placeholder="Послание"><div class="bad" id="error" role="alert"></div><button class="go">Проверить послание</button></form>';
  else if(s.done[i])body='<div class="center"><small>Станция '+roman[i]+' · Печать снята</small><div class="glyph">'+letter(i)+'</div><p>Впишите букву <b>'+letter(i)+'</b> в окошко <b>'+roman[i]+'</b> на вашей карточке.</p></div>'+(i===1?'<p>Пока ждёте, назовите семь подарков, на которые не нужно денег.</p>':'')+'<hr><p>'+(s.demo?'Следующая точка':'Когда таймер обнулится, идите сюда')+'</p><b>'+(r===3?'Холл 3 этажа · Общий стол':places[at(r+1)])+'</b>';
  else body='<small>Станция '+roman[i]+' · Раунд '+(r+1)+' из 4</small><h2>'+names[i]+'</h2><div class="hint"><b>'+places[i]+'</b></div>'+content(i)+'<form onsubmit="check(event,'+i+')"><label for="ans">'+(i===3?'Слово':'Код печати')+'</label><input id="ans" oninput="remember(this)" autocomplete="off" '+(i===3?'':'inputmode="numeric"')+'><div class="bad" id="error" role="alert"></div><button class="go">Проверить ответ</button></form>'+hints[i].map((h,k)=>'<details id="h'+k+'" hidden><summary>Подсказка '+(k+1)+'</summary>'+h+'</details>').join('')+'<p class="muted" id="wait"></p><details id="sos" hidden><summary>Помощь хранителя</summary>Осталась минута. Если не успеваете, сфотографируйте задание. В финале можно будет ввести ответ ещё раз.</details>';
  root.innerHTML=topbar(teams[s.team]+' · '+(s.demo?'Проба':r<0?fmt(s.start):'<time id="clock"></time>'))+
@@ -129,5 +130,6 @@ function tick(force=false){
 function info(k){alert(roman[k]+' · '+names[k]+'\n'+places[k]+(s.done[k]?'\nБуква для записи — '+letter(k):''))}
 if(s)tick(true);else home();setInterval(()=>tick(),500);document.addEventListener('visibilitychange',()=>tick())
 </script></body></html>
+
 
 
