@@ -10,6 +10,21 @@ section small,.tag{color:#855632}button,input,textarea{font:inherit;border-radiu
 .seal{font: bold 20px/42px Georgia;display:inline-block;text-align:center;width:44px;height:44px;border-radius:50%;background:radial-gradient(at 25% 15%,#ffffff30,transparent 58%),var(--c,#902e23);border:1px solid #29120944;color:#fff4cf;box-shadow:inset 0 0 0 3px #0002,inset 0 0 0 5px #ffe2ae42,0 2px 3px #34170544}
 .empty{background:transparent;box-shadow:none;color:#c5b391;border:1px dashed #c5b391}
 nav{display:flex;justify-content:space-around;gap:8px;margin:12px 0 22px}nav button{background:none;border:none;color:#edd9b8;padding:0;width:auto;font-size:12px}nav span{display:block!important;margin:auto auto 4px}summary{cursor:pointer;font-weight:600;padding:12px 0}details{border-top:1px solid #96734955;margin-top:12px}label{display:block;margin:14px 0 6px;font-weight:600}input{text-align:center;font-size:20px;letter-spacing:2px}time{font-variant-numeric:tabular-nums;font-weight:bold;font-size:22px}.center{text-align:center}.hint{background:#e8d6b7;padding:12px;margin:12px 0;border-radius:5px}.bad{color:#922b1e;font-weight:bold}.muted{font-size:14px;color:#67583e}.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.pad input{padding:6px}.big{font-size:38px;display:block}.note{font-size:14px;color:#e2d5bc}footer{text-align:center;padding:15px 0}svg{width:93px;display:block;margin:auto}textarea{font-size:14px}a{color:inherit}hr{border:none;border-top:1px solid #bda37d}
+
+body{background:radial-gradient(ellipse at 60% 0,#29494a,transparent 58%),linear-gradient(165deg,#16393b,#0d2125);background-attachment:fixed}
+main{padding-top:0}header{position:sticky;top:0;z-index:2;background:#133034;box-shadow:0 3px 12px #10262933;border-bottom:1px solid #e8c38966;padding:13px 10px;margin-bottom:14px;flex-wrap:wrap}
+header time{font-size:24px;color:#ffe5ad}header time.late{color:#ffb19a}
+#meter{position:absolute;height:3px;bottom:-1px;left:0;background:#e6b96d}
+h1{letter-spacing:-.7px}section{border-radius:12px}
+.team{position:relative}.team[aria-pressed=true]:after{content:"✓";position:absolute;right:9px;top:5px;color:#702c1e}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #bb7929;outline-offset:2px}
+.pad input{font-size:22px;min-height:44px}.pad input:focus{background:#ffedc7}
+input,textarea{scroll-margin:110px}.go{box-shadow:0 3px 0 #5f211b}
+nav button{min-width:50px}nav{margin-bottom:14px}
+.satchel{padding:10px 12px;border:1px solid #e5bc7b77;border-radius:10px;margin-bottom:14px}
+.satchel button{margin:4px 0}.satchel p{margin:4px 0 8px}
+#organizer{color:#fcf1d8}.mini{font-size:13px;color:#efcf93}.route{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #604b362e}
+@media(max-width:390px){main{padding-inline:9px}section{padding:18px}header{font-size:14px}header small{font-size:10px;letter-spacing:1px}h2{font-size:29px}nav button{font-size:11px}}
 </style></head><body><main id="app"></main><noscript>Включите JavaScript в браузере.</noscript>
 <script>
 'use strict';
@@ -24,29 +39,49 @@ const hints=[
 ['Каждый найдите по карточке. Шестую решите вместе. Сверьтесь с Матфея 2:1–12 и Луки 2:1–20.','Выпишите буквы верных ответов по номерам 1–6. Получится слово из шести букв, начинающееся на «СП».']];
 const art='<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#b28849" stroke-width=".7"><circle cx="50" cy="50" r="36"/><circle cx="50" cy="50" r="43" stroke-dasharray="1 4"/><path d="M22 22L78 78M78 22L22 78"/></g><path fill="#9c642e" d="M50 0L56 44L98 50L56 56L50 100L44 56L2 50L44 44Z"/></svg>';
 let s=null,choice=-1,phase='',storage=true;
-try{s=JSON.parse(localStorage.getItem(key))}catch{storage=false}
-const shared=Number(new URLSearchParams(location.search).get('start'))||0;
-if(s&&shared&&shared!==s.start)s=null;
-function save(){try{if(s)localStorage.setItem(key,JSON.stringify(s));else localStorage.removeItem(key)}catch{storage=false}}
+const params=new URLSearchParams(location.search);
+const practice=params.get('mode')==='demo', sessionKey=practice?key+'-demo':key;
+const endTime=2220000;
+function valid(x){return x&&Number.isInteger(x.team)&&x.team>=0&&x.team<4&&typeof x.demo==='boolean'&&x.demo===practice&&Number.isSafeInteger(x.start)&&x.start>0&&Array.isArray(x.grid)&&x.grid.length===9&&x.grid.every(v=>typeof v==='string'&&/^[1-9]?$/.test(v))&&Array.isArray(x.done)&&x.done.length===4&&x.done.every(v=>[0,1,2].includes(v))&&Number.isInteger(x.r)&&x.r>=0&&x.r<=4}
+
+try{s=JSON.parse(localStorage.getItem(sessionKey))}catch{storage=false}
+const shared=practice?0:Number(params.get('start'))||0;
+if(!valid(s)||(shared&&shared!==s.start)||(!practice&&Date.now()-s.start>5400000))s=null;
+function save(){try{if(s)localStorage.setItem(sessionKey,JSON.stringify(s));else localStorage.removeItem(sessionKey)}catch{storage=false}}
+function clean(t){return t.toUpperCase().replace(/[^А-ЯЁA-Z0-9]/g,'')}
+function remember(el){if(!s)return;s.draft={stage:round(),value:el.value.slice(0,80)};save()}
+function collected(k){if(!s||!Number.isInteger(k)||k<0||k>3)return;s.picked=s.picked||{};s.picked[k]=true;if(!s.done[k])s.done[k]=2;save();tick(true)}
+function pack(r){
+ if(s.demo)return '';
+ let pending=[];
+ for(let j=0;j<=Math.min(r,3);j++){
+ let k=at(j);
+ if((j<r||s.done[k])&&!s.picked?.[k])pending.push(k)}
+ if(!pending.length)return '';
+ return '<div class="satchel"><b>Заберите фрагмент · '+teams[s.team]+'</b><p class="note">Если время вышло, можно открыть свой конверт. Подтвердите, когда фрагмент у вас.</p>'+pending.map(k=>'<button onclick="collected('+k+')">Конверт '+roman[k]+' у нас ✓</button>').join('')+'</div>'
+}
+function copyLink(){const u=$('url');u.select();if(navigator.clipboard)navigator.clipboard.writeText(u.value).then(()=>$('copy').textContent='Ссылка скопирована').catch(()=>$('copy').textContent='Скопируйте выделенную ссылку');else $('copy').textContent='Скопируйте выделенную ссылку'}
 function fmt(t){return new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
 function clock(ms){let n=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
 function parse(v){if(!v)return 0;let d=new Date();d.setHours(...v.split(':').map(Number),0,0);let t=+d;if(t-Date.now()<-43200000)t+=86400000;if(t-Date.now()>43200000)t-=86400000;return t}
-function topbar(right=''){return '<header><small>✦ &nbsp; Путь к Вифлеему</small>'+right+'</header>'}
+function topbar(right=''){return '<header><small>✦ '+(s?(s.demo?'Репетиция':round()<0?'Старт':round()===4?'Финал':'До перехода'):'Путь к Вифлеему')+'</small><div>'+right+'</div><div id="meter"></div></header>'}
 function home(){
 root.innerHTML=topbar('40 минут')+'<section>'+art+'<div class="center"><h1>Тайна четырёх<br>печатей</h1><p>Соберите части рукописи и узнайте, какую весть они хранят.</p></div><b>Выберите свою команду</b><div class="grid">'+teams.map((n,i)=>'<button class="team" aria-pressed="false" onclick="pick('+i+',this)"><span class="seal" style="--c:'+colors[i]+'">✦</span>'+n+'<span class="muted">'+groups[i]+'</span></button>').join('')+'</div>'+
-(shared?'<p>Первый раунд в <b>'+fmt(shared)+'</b></p>':'<label for="start">Начало первого раунда</label><input id="start" type="time"><p class="muted">У всех команд одно время. Уточните его у организатора.</p>')+
-'<div id="error" class="bad" role="alert"></div><button class="go" onclick="begin(false)">Войти в игру</button><button class="plain" onclick="begin(true)">Пробный проход без таймера</button></section>'+
-'<details><summary>Организатору · общий старт</summary><p>Назначьте время первого раунда через 3 минуты после начала инструктажа. Сверьте часы телефонов. Разошлите одну ссылку всем капитанам. Каждый выбирает свой цвет.</p><input aria-label="Общий старт" type="time" id="org"><button onclick="link()">Получить ссылку</button><div id="result"></div><p>4 раунда по 7 минут 30 секунд вместе с переходами. На 33-й минуте — сбор в холле 3 этажа. На финал остаётся 7 минут. Прогресс хранится на этом телефоне.</p></details>';
-$('org').value=fmt(Date.now()+240000).slice(0,5);
+(practice?'<p class="hint">Репетиция без таймера. Конверты оставьте запечатанными.</p>':shared?'<p>Первый раунд в <b>'+fmt(shared)+'</b></p>':'<label for="start">Начало первого раунда</label><input id="start" type="time"><p class="muted">Уточните время у организатора. Оно одинаковое у всех команд.</p>')+
+'<div id="error" class="bad" role="alert"></div><button class="go" onclick="begin(practice)">'+(practice?'Начать репетицию':'Войти в игру')+'</button></section>'+
+(practice||shared?'<footer><a href="?mode=play">К обычному входу</a></footer>':'<details id="organizer"><summary>Организатору · общий старт</summary><p>Проверьте автоматическую установку времени на телефонах. Укажите начало первого раунда через три минуты после начала инструктажа. Назовите время капитанам с QR-карточками или отправьте всем одну ссылку.</p><input aria-label="Общий старт" type="time" id="org" oninput="document.getElementById(&quot;result&quot;).innerHTML=String()"><button onclick="link()">Составить расписание</button><div id="result" aria-live="polite"></div><p>4 раунда по 7 минут 30 секунд вместе с переходами. На финал — 7 минут. Прогресс хранится на этом телефоне.</p></details>');
+if(location.protocol==='file:'&&!practice)root.insertAdjacentHTML('beforeend','<footer><a href="?mode=demo">Репетиция без таймера</a></footer>');
+if($('org'))$('org').value=fmt(Date.now()+240000).slice(0,5);
 }
 function pick(i,b){choice=i;document.querySelectorAll('.team').forEach(e=>e.setAttribute('aria-pressed',String(e===b)))}
-function link(){let t=parse($('org').value);if(!t||location.protocol==='file:'){ $('result').textContent='Для общей ссылки откройте опубликованный сайт и выберите время. Локально введите одно время вручную.';return}
-let u=new URL(location.href);u.search='?start='+t;u.hash='';$('result').innerHTML='<p>Скопируйте ссылку. Первый раунд в '+fmt(t)+'</p><textarea readonly id="url"></textarea>';$('url').value=u.href;$('url').select()}
+function link(){let t=parse($('org').value);if(t<=Date.now()||t>Date.now()+3600000){$('result').textContent='Выберите время в течение следующего часа.';return}if(location.protocol==='file:'){ $('result').textContent='Для общей ссылки откройте опубликованный сайт и выберите время. Локально введите одно время вручную.';return}
+let u=new URL(location.href);u.search='?start='+t;u.hash='';$('result').innerHTML='<p>Скопируйте ссылку. Первый раунд в '+fmt(t)+'</p><textarea readonly id="url"></textarea><button id="copy" onclick="copyLink()">Скопировать ссылку</button>'+['Первый раунд','Второй раунд','Третий раунд','Четвёртый раунд','Все в холл 3 этажа','Конец игры'].map((l,k)=>'<div class="route">'+l+'<b>'+fmt(t+(k===5?endTime:k*R))+'</b></div>').join('')+'';$('url').value=u.href;$('url').select()}
 function begin(demo){if(choice<0)return $('error').textContent='Сначала выберите цвет команды.';
 let start=demo?Date.now():shared||parse($('start').value);
 if(!start||(!demo&&(start<Date.now()-45*60000||start>Date.now()+3600000)))return $('error').textContent='Проверьте время старта. Войти можно за час до игры или в течение 45 минут после старта.';
+if(!demo&&start<Date.now()-60000&&!confirm('Первый раунд начался в '+fmt(start)+'. Подключиться к уже идущей игре?'))return;
 s={team:choice,start,demo,r:0,done:[0,0,0,0],grid:Array(9).fill(''),final:false};save();tick(true)}
-function reset(){if(!confirm('Сбросить результат на этом телефоне?'))return;s=null;save();choice=-1;phase='';location.replace(location.pathname);home()}
+function reset(){if(!confirm('Сбросить результат на этом телефоне?'))return;s=null;save();choice=-1;phase='';home()}
 function round(){return s.demo?s.r:Math.min(4,Math.max(-1,Math.floor((Date.now()-s.start)/R)))}
 function at(r){return (s.team+r)%4}
 function answer(i){return i===2?[...rows[s.team]].map(n=>'829564'[n-1]).join(''):answers[i]}
@@ -54,33 +89,37 @@ function content(i){return [
 'В зале спрятаны пять листов. Возьмите по одному событию на человека. На каждом листе две версии, одна искажена. Сверьтесь с <b>Луки 2:8–20</b> и запомните цифру верной версии.<p>Объясните друг другу, где ошибка. Встаньте по порядку событий и продиктуйте пять цифр. Листы оставьте на месте.</p>',
 'В описи каравана стёрлись шесть чисел. Восстановите квадрат на экране по карточкам на столе. Каждую цифру от 1 до 9 используйте один раз. В каждой строке, столбце и на обеих больших диагоналях сумма одинакова.<p>Откройте <b>Матфея 2:11</b>. Выпишите номера трёх даров в порядке стиха.</p><div class="pad">'+s.grid.map((v,k)=>'<input aria-label="Клетка '+(k+1)+'" maxlength="1" inputmode="numeric" value="'+v+'" oninput="cell('+k+',this)">').join('')+'</div><p class="muted">Скопируйте и три видимых числа со стола. Заполните все клетки.</p>',
 'На первом этаже найдите шесть цифр на левых лавках. Смотрите лицом к сцене, считайте от неё. Разделите четыре ряда между собой. Пятый участник записывает цифры.<p>Порядок рядов вашей команды</p><h2 class="center">'+[...rows[s.team]].join(' → ')+'</h2><p>Не перегибайтесь через перила. Если цифры плохо видны, спуститесь вместе в зал.</p>',
-'На правых лавках лежат шесть карточек. Смотрите лицом к сцене. Найдите все карточки, оставляя их на местах. На каждой выберите один правильный ответ и запомните букву рядом с ним.<p>Соедините буквы по номерам свидетельств от 1 до 6. Введите получившееся слово.</p>'][i]}
+'На правых лавках лежат шесть карточек. Смотрите лицом к сцене. Найдите все карточки, оставляя их на местах. На каждой выберите один правильный ответ и запомните букву рядом с ним.<p>Соедините буквы по номерам свидетельств от 1 до 6. Введите получившееся слово заглавными или строчными буквами.</p>'][i]}
 function cell(k,b){b.value=b.value.replace(/[^1-9]/g,'').slice(-1);s.grid[k]=b.value;save()}
-function check(e,i,skip=false){if(e)e.preventDefault();if(round()===4||at(round())!==i)return tick(true);
+function check(e,i,skip=false){if(e)e.preventDefault();if(round()<0||round()===4||at(round())!==i)return tick(true);
 if(!skip){
  if(i===1&&s.grid.join('')!=='816357492')return $('error').textContent='Проверьте все девять клеток, включая исходные числа.';
- if($('ans').value.toUpperCase().replace(/\s/g,'')!==answer(i))return $('error').textContent='Пока не совпадает. Проверьте порядок и попробуйте ещё раз.'}
-s.done[i]=skip?2:1;save();tick(true)}
-function finish(e){e.preventDefault();if($('phrase').value.toUpperCase().replace(/[^А-ЯЁ]/g,'')!=='РОДИЛСЯСПАСИТЕЛЬ')return $('error').textContent='Сверьте рисунок звезды и прочитайте все строки слева направо.';s.final=true;save();tick(true)}
+ if(clean($('ans').value)!==answer(i))return $('error').textContent='Пока не совпадает. Проверьте порядок и попробуйте ещё раз.'}
+s.draft=null;s.done[i]=skip?2:1;save();tick(true)}
+function finish(e){e.preventDefault();if($('phrase').value.toUpperCase().replace(/[^А-ЯЁA-Z0-9]/g,'')!=='РОДИЛСЯСПАСИТЕЛЬ')return $('error').textContent='Сверьте рисунок звезды и прочитайте все строки слева направо.';s.final=true;save();tick(true)}
 function tick(force=false){
  if(!s)return;let r=round(),i=at(r),left=s.start+(r+1)*R-Date.now(),stage=s.demo?3:left<=60000?3:left<=150000?2:left<=270000?1:0;
  if(force||phase!==String(r)){
- phase=String(r);let missing=[];
- for(let j=0;j<r;j++)if(!s.done[at(j)])missing.push(roman[at(j)]);
- let body='';
+ if(phase!==''&&phase!==String(r)&&!s.demo&&navigator.vibrate)try{navigator.vibrate([160,90,160])}catch{}
+ phase=String(r);let body='';
  if(r<0)body=art+'<h2>До первого раунда</h2><time class="big" id="clock"></time><p>Соберитесь впятером. Ваша первая точка</p><b>'+places[s.team]+'</b><p>Идите шагом. Открывайте конверт своего цвета только по сигналу сайта. Сохраните все четыре фрагмента.</p>';
- else if(r===4)body=s.final?art+'<h2>Родился Спаситель!</h2><p>Теперь представители четырёх команд могут снять по одной печати с большого конверта. Прочитайте послание вместе.</p>':'<small>Финал · Холл 3 этажа</small><h2>За общим столом</h2><p>Дождитесь всех команд. Соедините 16 фрагментов в квадрат 4 × 4. Совместите лучи звезды и прочитайте строки слева направо. Введите два слова.</p><form onsubmit="finish(event)"><input aria-label="Послание" id="phrase" placeholder="Послание"><div class="bad" id="error" role="alert"></div><button class="go">Проверить послание</button></form>';
- else if(s.done[i])body='<div class="center"><span class="seal">'+roman[i]+'</span><h2>'+(s.done[i]===1?'Печать снята':'Помощь хранителя')+'</h2><p>Откройте конверт <b>«'+teams[s.team]+' · '+roman[i]+'»</b>. Заберите часть рукописи. Остальные конверты оставьте.</p></div>'+(i===1?'<p>Пока ждёте, назовите семь подарков, на которые не нужно денег.</p>':'')+'<hr><p>После сигнала идите сюда</p><b>'+(r===3?'Холл 3 этажа · Общий стол':places[at(r+1)])+'</b>';
- else body='<small>Станция '+roman[i]+' · Раунд '+(r+1)+' из 4</small><h2>'+names[i]+'</h2><div class="hint"><b>'+places[i]+'</b></div>'+content(i)+'<form onsubmit="check(event,'+i+')"><label for="ans">'+(i===3?'Слово':'Код печати')+'</label><input id="ans" autocomplete="off" '+(i===3?'':'inputmode="numeric"')+'><div class="bad" id="error" role="alert"></div><button class="go">Проверить ответ</button></form>'+hints[i].map((h,k)=>'<details id="h'+k+'" hidden><summary>Подсказка '+(k+1)+'</summary>'+h+'</details>').join('')+'<p class="muted" id="wait"></p><details id="sos" hidden><summary>Помощь хранителя</summary>Ответ — '+answer(i)+'.<button onclick="check(null,'+i+',true)">Получить печать с помощью</button></details>';
+ else if(r===4)body=s.final?art+'<h2>Родился Спаситель!</h2><p>Теперь представители четырёх команд могут снять по одной печати с большого конверта. Прочитайте послание вместе.</p>':'<small>Финал · Холл 3 этажа</small><h2>За общим столом</h2><p>Дождитесь всех команд. Соедините 16 фрагментов в квадрат 4 × 4. Совместите лучи звезды и прочитайте строки слева направо. Введите два слова.</p><form onsubmit="finish(event)"><input aria-label="Послание" id="phrase" oninput="remember(this)" placeholder="Послание"><div class="bad" id="error" role="alert"></div><button class="go">Проверить послание</button></form>';
+ else if(s.done[i])body='<div class="center"><span class="seal">'+roman[i]+'</span><h2>'+(s.done[i]===1?'Печать снята':'Помощь хранителя')+'</h2><p>'+(s.demo?'Репетиция. Оставьте конверты закрытыми.':s.picked?.[i]?'Фрагмент у команды. Дождитесь перехода.':'Откройте конверт <b>«'+teams[s.team]+' · '+roman[i]+'»</b>. Остальные оставьте.')+'</p></div>'+(i===1?'<p>Пока ждёте, назовите семь подарков, на которые не нужно денег.</p>':'')+'<hr><p>Когда таймер обнулится, идите сюда</p><b>'+(r===3?'Холл 3 этажа · Общий стол':places[at(r+1)])+'</b>';
+ else body='<small>Станция '+roman[i]+' · Раунд '+(r+1)+' из 4</small><h2>'+names[i]+'</h2><div class="hint"><b>'+places[i]+'</b></div>'+content(i)+'<form onsubmit="check(event,'+i+')"><label for="ans">'+(i===3?'Слово':'Код печати')+'</label><input id="ans" oninput="remember(this)" autocomplete="off" '+(i===3?'':'inputmode="numeric"')+'><div class="bad" id="error" role="alert"></div><button class="go">Проверить ответ</button></form>'+hints[i].map((h,k)=>'<details id="h'+k+'" hidden><summary>Подсказка '+(k+1)+'</summary>'+h+'</details>').join('')+'<p class="muted" id="wait"></p><details id="sos" hidden><summary>Помощь хранителя</summary>Ответ — '+answer(i)+'.<button onclick="check(null,'+i+',true)">Получить печать с помощью</button></details>';
  root.innerHTML=topbar(teams[s.team]+' · '+(s.demo?'Проба':r<0?fmt(s.start):'<time id="clock"></time>'))+
  '<nav>'+roman.map((n,k)=>'<button onclick="info('+k+')"><span class="seal '+(s.done[k]?'':'empty')+'">'+n+'</span>'+(s.done[k]===1?'Готово':s.done[k]===2?'Помощь':r>=0&&r<4&&i===k?'Здесь':'')+'</button>').join('')+'</nav>'+
- (missing.length?'<p class="note">Закончилось время на станциях '+missing.join(', ')+'. Разрешено забрать пропущенные конверты своего цвета. Если уже ушли, сообщите организатору.</p>':'')+
+ pack(r)+
  '<section>'+body+'</section>'+(s.demo&&r<4?'<button class="go" onclick="s.r++;save();tick(true)">Проба · Дальше →</button>':'')+
- '<footer>'+(storage?'':'Сохранение недоступно. Не закрывайте страницу.<br>')+(s.demo?'Пробный режим':r>=0?'<span class="note">До конца игры <b id="total"></b></span>':'')+'<br><button class="plain" onclick="reset()">Выйти и сбросить</button></footer>';scrollTo(0,0)}
- if($('clock'))$('clock').textContent=clock(r===4?s.start+2220000-Date.now():left);
+ '<footer>'+(storage?'':'Сохранение недоступно. Не закрывайте страницу.<br>')+(s.demo?'Пробный режим':r>=0?'<span class="note">До конца игры <b id="total"></b></span>':'')+'<br><button class="plain" onclick="reset()">Выйти и сбросить</button></footer>';let field=$('ans')||$('phrase');if(field&&s.draft?.stage===r)field.value=s.draft.value;
+ scrollTo(0,0)}
+ let remaining=r===4?s.start+endTime-Date.now():left;
+ if($('meter')&&!s.demo)$('meter').style.width=Math.max(0,Math.min(100,100*remaining/(r<0?180000:r===4?420000:R)))+'%';
+ if($('clock'))$('clock').className=remaining<=60000?'late':'';
+ if($('clock'))$('clock').textContent=clock(remaining);
  if($('total'))$('total').textContent=clock(s.start+2220000-Date.now());
  if($('sos')){$('h0').hidden=stage<1;$('h1').hidden=stage<2;$('sos').hidden=stage<3;$('wait').textContent=['Первая подсказка через '+clock(left-270000),'Вторая подсказка через '+clock(left-150000),'Помощь через '+clock(left-60000),''][stage]}
 }
 function info(k){alert(roman[k]+' · '+names[k]+'\n'+places[k]+(s.done[k]?'\nПечать получена.':''))}
 if(s)tick(true);else home();setInterval(()=>tick(),500);document.addEventListener('visibilitychange',()=>tick())
 </script></body></html>
+
